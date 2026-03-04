@@ -11,6 +11,17 @@ from cloud_cost_slusher.use_cases import GetCostReportUseCase
 app = typer.Typer(help="Cloud Cost Slusher - GCP cost optimization")
 
 
+@app.callback(invoke_without_command=True)
+def main(
+    version: bool = typer.Option(False, "--version", "-v", help="Show version"),
+) -> None:
+    if version:
+        from cloud_cost_slusher import __version__
+
+        typer.echo(__version__)
+        raise typer.Exit()
+
+
 def _parse_period(period: str) -> DateRange:
     """Parse period string (YYYYMM or YYYYMM-YYYYMM or 7d/30d) into DateRange."""
     if period.endswith("d"):

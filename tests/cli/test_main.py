@@ -1,9 +1,10 @@
-"""Tests for CLI period parsing."""
+"""Tests for CLI period parsing and commands."""
 
 from unittest.mock import patch
 
+from typer.testing import CliRunner
 
-from cloud_cost_slusher.cli.main import _parse_period
+from cloud_cost_slusher.cli.main import _parse_period, app
 from cloud_cost_slusher.domain import DateRange
 
 
@@ -28,3 +29,11 @@ class TestParsePeriod:
         result = _parse_period("7d")
         assert result.start == "202403"
         assert result.end == "202403"
+
+
+class TestVersion:
+    def test_version_flag(self) -> None:
+        runner = CliRunner()
+        result = runner.invoke(app, ["--version"])
+        assert result.exit_code == 0
+        assert "0.1.0" in result.stdout
