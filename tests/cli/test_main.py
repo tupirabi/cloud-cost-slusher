@@ -2,7 +2,6 @@
 
 from unittest.mock import patch
 
-import pytest
 
 from cloud_cost_slusher.cli.main import _parse_period
 from cloud_cost_slusher.domain import DateRange

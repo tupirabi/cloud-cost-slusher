@@ -2,10 +2,9 @@
 
 from decimal import Decimal
 
-import pytest
 
 from cloud_cost_slusher.adapters.in_memory_cost_repository import InMemoryCostRepository
-from cloud_cost_slusher.domain import CostReport, DateRange, ServiceCost
+from cloud_cost_slusher.domain import CostReport, DateRange
 
 
 class TestInMemoryCostRepository:

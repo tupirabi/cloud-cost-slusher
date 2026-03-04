@@ -3,7 +3,6 @@
 from decimal import Decimal
 from unittest.mock import MagicMock
 
-import pytest
 
 from cloud_cost_slusher.adapters.gcp_bigquery_cost_repository import GCPBigQueryCostRepository
 from cloud_cost_slusher.domain import DateRange
