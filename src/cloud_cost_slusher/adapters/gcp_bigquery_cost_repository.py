@@ -1,7 +1,6 @@
 """GCP BigQuery adapter for billing export data."""
 
 from decimal import Decimal
-from typing import Any
 
 from google.cloud import bigquery
 

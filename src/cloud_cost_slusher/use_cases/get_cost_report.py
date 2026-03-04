@@ -13,3 +13,4 @@ class GetCostReportUseCase:
     def execute(self, date_range: DateRange) -> CostReport:
         """Fetch and return cost report."""
         return self._repository.get_cost_report(date_range)
+    

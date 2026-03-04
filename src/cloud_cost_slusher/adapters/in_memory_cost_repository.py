@@ -2,7 +2,7 @@
 
 from decimal import Decimal
 
-from cloud_cost_slusher.domain import CostReport, DateRange, ServiceCost
+from cloud_cost_slusher.domain import CostReport, DateRange
 from cloud_cost_slusher.ports import CostRepository
 
 
