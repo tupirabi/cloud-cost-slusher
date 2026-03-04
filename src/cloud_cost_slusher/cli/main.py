@@ -1,6 +1,6 @@
 """CLI entry point."""
 
-from datetime import datetime
+from datetime import datetime, timezone
 
 import typer
 
@@ -26,7 +26,7 @@ def _parse_period(period: str) -> DateRange:
     """Parse period string (YYYYMM or YYYYMM-YYYYMM or 7d/30d) into DateRange."""
     if period.endswith("d"):
         days = int(period[:-1])
-        now = datetime.utcnow()
+        now = datetime.now(timezone.utc)
         end_month = f"{now.year}{now.month:02d}"
         if days <= 31:
             start_month = end_month

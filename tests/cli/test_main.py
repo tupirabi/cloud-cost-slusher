@@ -24,7 +24,7 @@ class TestParsePeriod:
         mock_now = MagicMock()
         mock_now.year = 2024
         mock_now.month = 3
-        mock_dt.utcnow.return_value = mock_now
+        mock_dt.now.return_value = mock_now
 
         result = _parse_period("7d")
         assert result.start == "202403"
