@@ -1,0 +1,35 @@
+[project]
+name = "cloud-cost-slusher"
+version = "0.1.0"
+description = "Cloud cost optimization tool with LLM-powered insights (GCP focus)"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "typer>=0.12.0",
+    "google-cloud-bigquery>=3.25.0",
+]
+
+[project.scripts]
+slusher = "cloud_cost_slusher.cli.main:app"
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-cov>=4.0.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/cloud_cost_slusher"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-v --cov=cloud_cost_slusher --cov-report=term-missing --cov-fail-under=70"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
