@@ -18,4 +18,4 @@ format:
 test:
 	uv run pytest
 
-check: lint test
+check: lint typecheck test

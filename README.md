@@ -19,5 +19,5 @@ make lint         # ruff check
 make format      # ruff format
 make typecheck   # mypy
 make test        # pytest
-make check       # lint + test
+make check       # lint + typecheck + test
 ```
