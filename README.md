@@ -17,6 +17,7 @@ make install      # install deps
 make install-hooks  # install lefthook git hooks
 make lint         # ruff check
 make format      # ruff format
+make typecheck   # mypy
 make test        # pytest
 make check       # lint + test
 ```

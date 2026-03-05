@@ -1,4 +1,7 @@
-.PHONY: install install-hooks lint format test check
+.PHONY: install install-hooks lint format test typecheck check
+
+typecheck:
+	uv run mypy src
 
 install:
 	uv sync --all-extras
