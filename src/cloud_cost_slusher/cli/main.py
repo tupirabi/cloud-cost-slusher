@@ -1,7 +1,5 @@
 """CLI entry point."""
 
-from datetime import datetime, timezone
-
 import typer
 
 from cloud_cost_slusher.adapters import GCPBigQueryCostRepository
@@ -20,26 +18,6 @@ def main(
 
         typer.echo(__version__)
         raise typer.Exit()
-
-
-def _parse_period(period: str) -> DateRange:
-    """Parse period string (YYYYMM or YYYYMM-YYYYMM or 7d/30d) into DateRange."""
-    if period.endswith("d"):
-        days = int(period[:-1])
-        now = datetime.now(timezone.utc)
-        end_month = f"{now.year}{now.month:02d}"
-        if days <= 31:
-            start_month = end_month
-        else:
-            if now.month == 1:
-                start_month = f"{now.year - 1}12"
-            else:
-                start_month = f"{now.year}{now.month - 1:02d}"
-        return DateRange(start=start_month, end=end_month)
-    if "-" in period:
-        start, end = period.split("-", 1)
-        return DateRange(start=start.strip(), end=end.strip())
-    return DateRange(start=period, end=period)
 
 
 @app.command()
@@ -65,7 +43,7 @@ def report(
     ),
 ) -> None:
     """Show cost report for the given period."""
-    date_range = _parse_period(period)
+    date_range = DateRange.from_period_string(period)
     repository = GCPBigQueryCostRepository(
         project_id=project,
         dataset_id=dataset,

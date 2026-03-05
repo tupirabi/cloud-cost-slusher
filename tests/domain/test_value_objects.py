@@ -1,8 +1,31 @@
 """Tests for domain value objects."""
 
+from unittest.mock import MagicMock, patch
+
 import pytest
 
 from cloud_cost_slusher.domain import DateRange
+
+
+class TestDateRangeFromPeriodString:
+    def test_single_month(self) -> None:
+        result = DateRange.from_period_string("202403")
+        assert result == DateRange(start="202403", end="202403")
+
+    def test_month_range(self) -> None:
+        result = DateRange.from_period_string("202401-202403")
+        assert result == DateRange(start="202401", end="202403")
+
+    @patch("cloud_cost_slusher.domain.value_objects.datetime")
+    def test_7d_uses_current_month(self, mock_dt: object) -> None:
+        mock_now = MagicMock()
+        mock_now.year = 2024
+        mock_now.month = 3
+        mock_dt.now.return_value = mock_now
+
+        result = DateRange.from_period_string("7d")
+        assert result.start == "202403"
+        assert result.end == "202403"
 
 
 class TestDateRange:
