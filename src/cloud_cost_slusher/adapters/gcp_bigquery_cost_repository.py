@@ -55,9 +55,7 @@ class GCPBigQueryCostRepository(CostRepository):
 
         for row in results:
             cost = Decimal(str(row.net_cost))
-            service_costs.append(
-                ServiceCost(service_name=row.service_name, cost=cost)
-            )
+            service_costs.append(ServiceCost(service_name=row.service_name, cost=cost))
             total += cost
 
         return CostReport(
