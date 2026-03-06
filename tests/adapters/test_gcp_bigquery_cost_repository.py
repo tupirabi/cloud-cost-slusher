@@ -60,3 +60,30 @@ class TestGCPBigQueryCostRepository:
 
         call_args = mock_client.query.call_args[0][0]
         assert "gcp_billing_export_v1_0123456789ABCDEF01" in call_args
+
+    def test_get_cost_report_with_project_filter_includes_project_condition(
+        self,
+    ) -> None:
+        mock_result = MagicMock()
+        mock_result.__iter__ = lambda self: iter([])
+
+        mock_client = MagicMock()
+        mock_client.query.return_value.result.return_value = mock_result
+
+        repo = GCPBigQueryCostRepository(
+            project_id="p",
+            dataset_id="d",
+            billing_account_id="012345-6789AB-CDEF01",
+            client=mock_client,
+        )
+
+        repo.get_cost_report(
+            DateRange(start="202403", end="202403"),
+            project_id="my-target-project",
+        )
+
+        call_args = mock_client.query.call_args[0][0]
+        assert "project.id = @project_id" in call_args
+        job_config = mock_client.query.call_args[1]["job_config"]
+        param_names = [p.name for p in job_config.query_parameters]
+        assert "project_id" in param_names

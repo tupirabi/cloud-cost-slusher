@@ -12,8 +12,10 @@ class InMemoryCostRepository(CostRepository):
     def __init__(self, report: CostReport | None = None) -> None:
         self._report = report
 
-    def get_cost_report(self, date_range: DateRange) -> CostReport:
-        """Return pre-configured report (ignores date_range for simplicity)."""
+    def get_cost_report(
+        self, date_range: DateRange, *, project_id: str | None = None
+    ) -> CostReport:
+        """Return pre-configured report (ignores date_range and project_id for tests)."""
         if self._report is None:
             return CostReport(
                 total_cost=Decimal("0"),

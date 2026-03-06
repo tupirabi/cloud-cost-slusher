@@ -28,8 +28,13 @@ class GCPBigQueryCostRepository(CostRepository):
     def _full_table_name(self) -> str:
         return f"{self._project_id}.{self._dataset_id}.{self._table_id}"
 
-    def get_cost_report(self, date_range: DateRange) -> CostReport:
+    def get_cost_report(
+        self, date_range: DateRange, *, project_id: str | None = None
+    ) -> CostReport:
         """Query BigQuery billing export and return aggregated cost report."""
+        project_filter = (
+            " AND project.id = @project_id" if project_id else ""
+        )
         query = f"""
         SELECT
             COALESCE(service.description, 'Unknown') AS service_name,
@@ -39,15 +44,19 @@ class GCPBigQueryCostRepository(CostRepository):
         FROM `{self._full_table_name()}`
         WHERE invoice.month >= @start_month
           AND invoice.month <= @end_month
+          {project_filter}
         GROUP BY service_name
         ORDER BY net_cost DESC
         """
-        job_config = bigquery.QueryJobConfig(
-            query_parameters=[
-                bigquery.ScalarQueryParameter("start_month", "STRING", date_range.start),
-                bigquery.ScalarQueryParameter("end_month", "STRING", date_range.end),
-            ]
-        )
+        params: list[bigquery.ScalarQueryParameter] = [
+            bigquery.ScalarQueryParameter("start_month", "STRING", date_range.start),
+            bigquery.ScalarQueryParameter("end_month", "STRING", date_range.end),
+        ]
+        if project_id:
+            params.append(
+                bigquery.ScalarQueryParameter("project_id", "STRING", project_id)
+            )
+        job_config = bigquery.QueryJobConfig(query_parameters=params)
         results = self._client.query(query, job_config=job_config).result()
 
         service_costs: list[ServiceCost] = []

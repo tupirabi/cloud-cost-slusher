@@ -8,7 +8,7 @@ GCP cost optimization tool with clean architecture. Fetches billing data from Bi
 2. Install: `uv sync --all-extras`
 3. Install hooks: `make install-hooks` (requires [lefthook](https://github.com/evilmartians/lefthook))
 4. Copy `.env.example` to `.env` and fill in your GCP config (or pass via CLI flags).
-5. Run: `slusher report --project YOUR_PROJECT --dataset YOUR_DATASET --billing-account YOUR_BILLING_ACCOUNT_ID`
+5. Run: `slusher report --project YOUR_PROJECT --dataset YOUR_DATASET --billing-account YOUR_BILLING_ACCOUNT_ID` (add `--filter-project PROJECT_ID` to limit costs to one project)
 
 ## Development
 

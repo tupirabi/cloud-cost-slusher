@@ -9,6 +9,11 @@ class CostRepository(ABC):
     """Abstract interface for fetching cost data."""
 
     @abstractmethod
-    def get_cost_report(self, date_range: DateRange) -> CostReport:
-        """Fetch aggregated cost report for the given date range."""
+    def get_cost_report(
+        self, date_range: DateRange, *, project_id: str | None = None
+    ) -> CostReport:
+        """Fetch aggregated cost report for the given date range.
+
+        If project_id is provided, filter costs to that GCP project only.
+        """
         ...

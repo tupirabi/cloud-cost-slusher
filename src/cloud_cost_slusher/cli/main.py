@@ -41,6 +41,11 @@ def report(
         envvar="GCP_BILLING_ACCOUNT_ID",
         help="Billing account ID (e.g. 012345-6789AB-CDEF01)",
     ),
+    filter_project: str | None = typer.Option(
+        None,
+        "--filter-project",
+        help="Filter costs to this GCP project ID only",
+    ),
 ) -> None:
     """Show cost report for the given period."""
     date_range = DateRange.from_period_string(period)
@@ -50,7 +55,7 @@ def report(
         billing_account_id=billing_account,
     )
     use_case = GetCostReportUseCase(cost_repository=repository)
-    cost_report = use_case.execute(date_range)
+    cost_report = use_case.execute(date_range, project_id=filter_project)
 
     typer.echo(f"\nCost Report: {date_range.start} — {date_range.end}")
     typer.echo(f"Total: ${cost_report.total_cost:,.2f} {cost_report.currency}\n")
