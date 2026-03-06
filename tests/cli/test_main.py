@@ -58,3 +58,105 @@ class TestReportOutput:
         assert len(data["service_costs"]) == 2
         assert data["service_costs"][0]["service_name"] == "Compute Engine"
         assert data["service_costs"][0]["cost"] == 80.4
+
+    @patch("cloud_cost_slusher.cli.main.GCPBigQueryCostRepository")
+    def test_report_top_limits_services(self, mock_repo_class: MagicMock) -> None:
+        mock_repo = MagicMock()
+        mock_repo.get_cost_report.return_value = CostReport(
+            total_cost=Decimal("100.50"),
+            service_costs=(
+                ServiceCost(service_name="Compute Engine", cost=Decimal("80.40")),
+                ServiceCost(service_name="Cloud Storage", cost=Decimal("20.10")),
+            ),
+            period_start="202403",
+            period_end="202403",
+        )
+        mock_repo_class.return_value = mock_repo
+
+        runner = CliRunner()
+        result = runner.invoke(
+            app,
+            [
+                "report",
+                "--top",
+                "1",
+                "--project",
+                "p",
+                "--dataset",
+                "d",
+                "--billing-account",
+                "b",
+            ],
+        )
+
+        assert result.exit_code == 0
+        assert "Compute Engine" in result.stdout
+        assert "Cloud Storage" not in result.stdout
+        assert "Total: $100.50" in result.stdout
+
+    @patch("cloud_cost_slusher.cli.main.GCPBigQueryCostRepository")
+    def test_report_top_with_json(self, mock_repo_class: MagicMock) -> None:
+        mock_repo = MagicMock()
+        mock_repo.get_cost_report.return_value = CostReport(
+            total_cost=Decimal("100.50"),
+            service_costs=(
+                ServiceCost(service_name="Compute Engine", cost=Decimal("80.40")),
+                ServiceCost(service_name="Cloud Storage", cost=Decimal("20.10")),
+            ),
+            period_start="202403",
+            period_end="202403",
+        )
+        mock_repo_class.return_value = mock_repo
+
+        runner = CliRunner()
+        result = runner.invoke(
+            app,
+            [
+                "report",
+                "--output",
+                "json",
+                "--top",
+                "1",
+                "--project",
+                "p",
+                "--dataset",
+                "d",
+                "--billing-account",
+                "b",
+            ],
+        )
+
+        assert result.exit_code == 0
+        data = json.loads(result.stdout)
+        assert len(data["service_costs"]) == 1
+        assert data["service_costs"][0]["service_name"] == "Compute Engine"
+
+    @patch("cloud_cost_slusher.cli.main.GCPBigQueryCostRepository")
+    def test_report_top_invalid_raises(self, mock_repo_class: MagicMock) -> None:
+        mock_repo = MagicMock()
+        mock_repo.get_cost_report.return_value = CostReport(
+            total_cost=Decimal("0"),
+            service_costs=(),
+            period_start="202403",
+            period_end="202403",
+        )
+        mock_repo_class.return_value = mock_repo
+
+        runner = CliRunner()
+        result = runner.invoke(
+            app,
+            [
+                "report",
+                "--top",
+                "0",
+                "--project",
+                "p",
+                "--dataset",
+                "d",
+                "--billing-account",
+                "b",
+            ],
+        )
+
+        assert result.exit_code != 0
+        assert "must be >= 1" in (result.stdout + result.stderr)

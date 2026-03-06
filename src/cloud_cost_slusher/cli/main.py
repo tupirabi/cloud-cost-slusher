@@ -4,7 +4,7 @@ import json
 import typer
 
 from cloud_cost_slusher.adapters import GCPBigQueryCostRepository
-from cloud_cost_slusher.domain import CostReport, DateRange
+from cloud_cost_slusher.domain import CostReport, DateRange, ServiceCost
 from cloud_cost_slusher.use_cases import GetCostReportUseCase
 
 app = typer.Typer(help="Cloud Cost Slusher - GCP cost optimization")
@@ -53,6 +53,12 @@ def report(
         "-o",
         help="Output format: text or json",
     ),
+    top: int | None = typer.Option(
+        None,
+        "--top",
+        "-n",
+        help="Show only top N services by cost",
+    ),
 ) -> None:
     """Show cost report for the given period."""
     date_range = DateRange.from_period_string(period)
@@ -64,13 +70,19 @@ def report(
     use_case = GetCostReportUseCase(cost_repository=repository)
     cost_report = use_case.execute(date_range, project_id=filter_project)
 
+    service_costs = cost_report.service_costs
+    if top is not None:
+        if top < 1:
+            raise typer.BadParameter("--top must be >= 1")
+        service_costs = service_costs[:top]
+
     if output == "json":
-        typer.echo(_format_json(cost_report))
+        typer.echo(_format_json(cost_report, service_costs))
     else:
         typer.echo(f"\nCost Report: {date_range.start} — {date_range.end}")
         typer.echo(f"Total: ${cost_report.total_cost:,.2f} {cost_report.currency}\n")
         typer.echo("By service:")
-        for sc in cost_report.service_costs:
+        for sc in service_costs:
             pct = (
                 (sc.cost / cost_report.total_cost * 100)
                 if cost_report.total_cost
@@ -79,8 +91,12 @@ def report(
             typer.echo(f"  {sc.service_name}: ${sc.cost:,.2f} ({pct:.1f}%)")
 
 
-def _format_json(report: CostReport) -> str:
+def _format_json(
+    report: CostReport,
+    service_costs: tuple[ServiceCost, ...] | None = None,
+) -> str:
     """Format cost report as JSON."""
+    costs = service_costs if service_costs is not None else report.service_costs
     data = {
         "total_cost": float(report.total_cost),
         "currency": report.currency,
@@ -88,7 +104,7 @@ def _format_json(report: CostReport) -> str:
         "period_end": report.period_end,
         "service_costs": [
             {"service_name": sc.service_name, "cost": float(sc.cost)}
-            for sc in report.service_costs
+            for sc in costs
         ],
     }
     return json.dumps(data, indent=2)
