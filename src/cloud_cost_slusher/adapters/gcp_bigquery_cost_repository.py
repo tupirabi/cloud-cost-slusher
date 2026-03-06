@@ -4,7 +4,13 @@ from decimal import Decimal
 
 from google.cloud import bigquery
 
-from cloud_cost_slusher.domain import CostReport, DateRange, ServiceCost
+from cloud_cost_slusher.domain import (
+    CostReport,
+    DateRange,
+    ProjectCost,
+    ProjectCostReport,
+    ServiceCost,
+)
 from cloud_cost_slusher.ports import CostRepository
 
 
@@ -70,6 +76,49 @@ class GCPBigQueryCostRepository(CostRepository):
         return CostReport(
             total_cost=total,
             service_costs=tuple(service_costs),
+            period_start=date_range.start,
+            period_end=date_range.end,
+        )
+
+    def get_cost_by_project(self, date_range: DateRange) -> ProjectCostReport:
+        """Query BigQuery billing export and return cost aggregated by project."""
+        query = f"""
+        SELECT
+            COALESCE(project.id, 'Unknown') AS project_id,
+            SUM(CAST(cost AS NUMERIC))
+                + SUM(IFNULL((SELECT SUM(CAST(c.amount AS NUMERIC))
+                    FROM UNNEST(credits) AS c), 0)) AS net_cost
+        FROM `{self._full_table_name()}`
+        WHERE invoice.month >= @start_month
+          AND invoice.month <= @end_month
+        GROUP BY project_id
+        ORDER BY net_cost DESC
+        """
+        job_config = bigquery.QueryJobConfig(
+            query_parameters=[
+                bigquery.ScalarQueryParameter(
+                    "start_month", "STRING", date_range.start
+                ),
+                bigquery.ScalarQueryParameter(
+                    "end_month", "STRING", date_range.end
+                ),
+            ]
+        )
+        results = self._client.query(query, job_config=job_config).result()
+
+        project_costs: list[ProjectCost] = []
+        total = Decimal("0")
+
+        for row in results:
+            cost = Decimal(str(row.net_cost))
+            project_costs.append(
+                ProjectCost(project_id=row.project_id, cost=cost)
+            )
+            total += cost
+
+        return ProjectCostReport(
+            total_cost=total,
+            project_costs=tuple(project_costs),
             period_start=date_range.start,
             period_end=date_range.end,
         )

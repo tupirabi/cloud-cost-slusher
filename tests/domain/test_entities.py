@@ -4,7 +4,7 @@ from decimal import Decimal
 
 import pytest
 
-from cloud_cost_slusher.domain import CostReport, ServiceCost
+from cloud_cost_slusher.domain import CostReport, ProjectCost, ProjectCostReport, ServiceCost
 
 
 class TestServiceCost:
@@ -96,3 +96,51 @@ class TestCostReport:
         )
         with pytest.raises(ValueError, match="min_cost cannot be negative"):
             report.filter_by_min_cost(Decimal("-1"))
+
+
+class TestProjectCost:
+    def test_valid_creation(self) -> None:
+        pc = ProjectCost(project_id="my-project", cost=Decimal("50.00"))
+        assert pc.project_id == "my-project"
+        assert pc.cost == Decimal("50.00")
+
+    def test_empty_project_id_raises(self) -> None:
+        with pytest.raises(ValueError, match="project_id cannot be empty"):
+            ProjectCost(project_id="", cost=Decimal("10"))
+
+    def test_negative_cost_raises(self) -> None:
+        with pytest.raises(ValueError, match="cost cannot be negative"):
+            ProjectCost(project_id="p", cost=Decimal("-1"))
+
+
+class TestProjectCostReport:
+    def test_valid_creation(self) -> None:
+        report = ProjectCostReport(
+            total_cost=Decimal("100"),
+            project_costs=(
+                ProjectCost("proj-a", Decimal("60")),
+                ProjectCost("proj-b", Decimal("40")),
+            ),
+            period_start="202401",
+            period_end="202401",
+        )
+        assert report.total_cost == Decimal("100")
+        assert len(report.project_costs) == 2
+
+    def test_negative_total_raises(self) -> None:
+        with pytest.raises(ValueError, match="total_cost cannot be negative"):
+            ProjectCostReport(
+                total_cost=Decimal("-1"),
+                project_costs=(),
+                period_start="202401",
+                period_end="202401",
+            )
+
+    def test_empty_period_raises(self) -> None:
+        with pytest.raises(ValueError, match="period_start and period_end"):
+            ProjectCostReport(
+                total_cost=Decimal("0"),
+                project_costs=(),
+                period_start="",
+                period_end="202401",
+            )

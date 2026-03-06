@@ -87,3 +87,39 @@ class TestGCPBigQueryCostRepository:
         job_config = mock_client.query.call_args[1]["job_config"]
         param_names = [p.name for p in job_config.query_parameters]
         assert "project_id" in param_names
+
+    def test_get_cost_by_project_returns_aggregated_by_project(
+        self,
+    ) -> None:
+        mock_row = MagicMock()
+        mock_row.project_id = "proj-a"
+        mock_row.net_cost = 80.00
+
+        mock_row2 = MagicMock()
+        mock_row2.project_id = "proj-b"
+        mock_row2.net_cost = 45.50
+
+        mock_result = MagicMock()
+        mock_result.__iter__ = lambda self: iter([mock_row, mock_row2])
+
+        mock_client = MagicMock()
+        mock_client.query.return_value.result.return_value = mock_result
+
+        repo = GCPBigQueryCostRepository(
+            project_id="p",
+            dataset_id="d",
+            billing_account_id="012345-6789AB-CDEF01",
+            client=mock_client,
+        )
+
+        result = repo.get_cost_by_project(DateRange(start="202403", end="202403"))
+
+        assert result.total_cost == Decimal("125.50")
+        assert len(result.project_costs) == 2
+        assert result.project_costs[0].project_id == "proj-a"
+        assert result.project_costs[0].cost == Decimal("80.00")
+        assert result.project_costs[1].project_id == "proj-b"
+        assert result.project_costs[1].cost == Decimal("45.50")
+        call_args = mock_client.query.call_args[0][0]
+        assert "project.id" in call_args or "project_id" in call_args
+        assert "GROUP BY" in call_args

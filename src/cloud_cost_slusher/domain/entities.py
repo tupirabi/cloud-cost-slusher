@@ -48,3 +48,35 @@ class CostReport:
             period_end=self.period_end,
             currency=self.currency,
         )
+
+
+@dataclass(frozen=True)
+class ProjectCost:
+    """Cost attributed to a single GCP project."""
+
+    project_id: str
+    cost: Decimal
+    currency: str = "USD"
+
+    def __post_init__(self) -> None:
+        if not self.project_id:
+            raise ValueError("project_id cannot be empty")
+        if self.cost < 0:
+            raise ValueError("cost cannot be negative")
+
+
+@dataclass(frozen=True)
+class ProjectCostReport:
+    """Cost report aggregated by GCP project."""
+
+    total_cost: Decimal
+    project_costs: tuple[ProjectCost, ...]
+    period_start: str  # YYYYMM format
+    period_end: str  # YYYYMM format
+    currency: str = "USD"
+
+    def __post_init__(self) -> None:
+        if self.total_cost < 0:
+            raise ValueError("total_cost cannot be negative")
+        if not self.period_start or not self.period_end:
+            raise ValueError("period_start and period_end are required")
