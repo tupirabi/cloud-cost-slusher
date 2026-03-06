@@ -191,3 +191,68 @@ class TestReportOutput:
         assert result.exit_code != 0
         assert "text" in (result.stdout + result.stderr)
         assert "json" in (result.stdout + result.stderr)
+
+    @patch("cloud_cost_slusher.cli.main.GCPBigQueryCostRepository")
+    def test_report_min_cost_filters_services(self, mock_repo_class: MagicMock) -> None:
+        mock_repo = MagicMock()
+        mock_repo.get_cost_report.return_value = CostReport(
+            total_cost=Decimal("100.50"),
+            service_costs=(
+                ServiceCost(service_name="Compute Engine", cost=Decimal("80.40")),
+                ServiceCost(service_name="Cloud Storage", cost=Decimal("20.10")),
+            ),
+            period_start="202403",
+            period_end="202403",
+        )
+        mock_repo_class.return_value = mock_repo
+
+        runner = CliRunner()
+        result = runner.invoke(
+            app,
+            [
+                "report",
+                "--min-cost",
+                "50",
+                "--project",
+                "p",
+                "--dataset",
+                "d",
+                "--billing-account",
+                "b",
+            ],
+        )
+
+        assert result.exit_code == 0
+        assert "Compute Engine" in result.stdout
+        assert "Cloud Storage" not in result.stdout
+        assert "Total: $80.40" in result.stdout
+
+    @patch("cloud_cost_slusher.cli.main.GCPBigQueryCostRepository")
+    def test_report_min_cost_invalid_raises(self, mock_repo_class: MagicMock) -> None:
+        mock_repo = MagicMock()
+        mock_repo.get_cost_report.return_value = CostReport(
+            total_cost=Decimal("0"),
+            service_costs=(),
+            period_start="202403",
+            period_end="202403",
+        )
+        mock_repo_class.return_value = mock_repo
+
+        runner = CliRunner()
+        result = runner.invoke(
+            app,
+            [
+                "report",
+                "--min-cost",
+                "-1",
+                "--project",
+                "p",
+                "--dataset",
+                "d",
+                "--billing-account",
+                "b",
+            ],
+        )
+
+        assert result.exit_code != 0
+        assert ">= 0" in (result.stdout + result.stderr)

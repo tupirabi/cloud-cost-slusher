@@ -34,3 +34,17 @@ class CostReport:
             raise ValueError("total_cost cannot be negative")
         if not self.period_start or not self.period_end:
             raise ValueError("period_start and period_end are required")
+
+    def filter_by_min_cost(self, min_cost: Decimal) -> "CostReport":
+        """Return a new report with only services costing at least min_cost."""
+        if min_cost < 0:
+            raise ValueError("min_cost cannot be negative")
+        filtered = tuple(sc for sc in self.service_costs if sc.cost >= min_cost)
+        new_total = sum((sc.cost for sc in filtered), Decimal("0"))
+        return CostReport(
+            total_cost=new_total,
+            service_costs=filtered,
+            period_start=self.period_start,
+            period_end=self.period_end,
+            currency=self.currency,
+        )

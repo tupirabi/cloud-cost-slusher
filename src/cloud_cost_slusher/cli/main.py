@@ -1,6 +1,8 @@
 """CLI entry point."""
 
 import json
+from decimal import Decimal
+
 import typer
 
 from cloud_cost_slusher.adapters import GCPBigQueryCostRepository
@@ -59,6 +61,11 @@ def report(
         "-n",
         help="Show only top N services by cost",
     ),
+    min_cost: float | None = typer.Option(
+        None,
+        "--min-cost",
+        help="Hide services below this cost (e.g. 10 for $10)",
+    ),
 ) -> None:
     """Show cost report for the given period."""
     date_range = DateRange.from_period_string(period)
@@ -69,6 +76,11 @@ def report(
     )
     use_case = GetCostReportUseCase(cost_repository=repository)
     cost_report = use_case.execute(date_range, project_id=filter_project)
+
+    if min_cost is not None:
+        if min_cost < 0:
+            raise typer.BadParameter("--min-cost must be >= 0")
+        cost_report = cost_report.filter_by_min_cost(Decimal(str(min_cost)))
 
     if output not in ("text", "json"):
         raise typer.BadParameter(
