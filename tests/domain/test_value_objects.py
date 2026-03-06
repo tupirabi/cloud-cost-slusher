@@ -27,6 +27,24 @@ class TestDateRangeFromPeriodString:
         assert result.start == "202403"
         assert result.end == "202403"
 
+    def test_empty_period_raises(self) -> None:
+        with pytest.raises(ValueError, match="period cannot be empty"):
+            DateRange.from_period_string("")
+        with pytest.raises(ValueError, match="period cannot be empty"):
+            DateRange.from_period_string("   ")
+
+    def test_invalid_nd_format_raises(self) -> None:
+        with pytest.raises(ValueError, match="Nd where N is digits"):
+            DateRange.from_period_string("7xd")
+        with pytest.raises(ValueError, match="Nd where N is digits"):
+            DateRange.from_period_string("abcd")
+
+    def test_incomplete_range_raises(self) -> None:
+        with pytest.raises(ValueError, match="start and end"):
+            DateRange.from_period_string("202401-")
+        with pytest.raises(ValueError, match="start and end"):
+            DateRange.from_period_string("-202403")
+
 
 class TestDateRange:
     def test_valid_creation(self) -> None:

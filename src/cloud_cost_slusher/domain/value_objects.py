@@ -22,10 +22,15 @@ class DateRange:
     @classmethod
     def from_period_string(cls, period: str) -> "DateRange":
         """Parse period string (YYYYMM, YYYYMM-YYYYMM, or 7d/30d) into DateRange."""
+        if not period or not period.strip():
+            raise ValueError("period cannot be empty")
         if period.endswith("d"):
+            days_part = period[:-1].strip()
+            if not days_part.isdigit():
+                raise ValueError("period must be Nd where N is digits (e.g. 7d, 30d)")
             now = datetime.now(timezone.utc)
             end_month = f"{now.year}{now.month:02d}"
-            if int(period[:-1]) <= 31:
+            if int(days_part) <= 31:
                 start_month = end_month
             else:
                 if now.month == 1:
@@ -35,5 +40,8 @@ class DateRange:
             return cls(start=start_month, end=end_month)
         if "-" in period:
             start, end = period.split("-", 1)
-            return cls(start=start.strip(), end=end.strip())
+            start, end = start.strip(), end.strip()
+            if not start or not end:
+                raise ValueError("period range must have start and end (e.g. 202401-202403)")
+            return cls(start=start, end=end)
         return cls(start=period, end=period)
