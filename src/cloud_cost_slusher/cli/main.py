@@ -70,6 +70,11 @@ def report(
     use_case = GetCostReportUseCase(cost_repository=repository)
     cost_report = use_case.execute(date_range, project_id=filter_project)
 
+    if output not in ("text", "json"):
+        raise typer.BadParameter(
+            f"--output must be 'text' or 'json', got '{output}'"
+        )
+
     service_costs = cost_report.service_costs
     if top is not None:
         if top < 1:

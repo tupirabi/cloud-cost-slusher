@@ -160,3 +160,34 @@ class TestReportOutput:
 
         assert result.exit_code != 0
         assert "must be >= 1" in (result.stdout + result.stderr)
+
+    @patch("cloud_cost_slusher.cli.main.GCPBigQueryCostRepository")
+    def test_report_invalid_output_raises(self, mock_repo_class: MagicMock) -> None:
+        mock_repo = MagicMock()
+        mock_repo.get_cost_report.return_value = CostReport(
+            total_cost=Decimal("0"),
+            service_costs=(),
+            period_start="202403",
+            period_end="202403",
+        )
+        mock_repo_class.return_value = mock_repo
+
+        runner = CliRunner()
+        result = runner.invoke(
+            app,
+            [
+                "report",
+                "--output",
+                "xml",
+                "--project",
+                "p",
+                "--dataset",
+                "d",
+                "--billing-account",
+                "b",
+            ],
+        )
+
+        assert result.exit_code != 0
+        assert "text" in (result.stdout + result.stderr)
+        assert "json" in (result.stdout + result.stderr)
