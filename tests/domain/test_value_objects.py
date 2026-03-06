@@ -27,6 +27,28 @@ class TestDateRangeFromPeriodString:
         assert result.start == "202403"
         assert result.end == "202403"
 
+    @patch("cloud_cost_slusher.domain.value_objects.datetime")
+    def test_60d_spans_two_months(self, mock_dt: object) -> None:
+        mock_now = MagicMock()
+        mock_now.year = 2024
+        mock_now.month = 3
+        mock_dt.now.return_value = mock_now
+
+        result = DateRange.from_period_string("60d")
+        assert result.start == "202402"
+        assert result.end == "202403"
+
+    @patch("cloud_cost_slusher.domain.value_objects.datetime")
+    def test_60d_january_spans_dec_prev_year(self, mock_dt: object) -> None:
+        mock_now = MagicMock()
+        mock_now.year = 2024
+        mock_now.month = 1
+        mock_dt.now.return_value = mock_now
+
+        result = DateRange.from_period_string("60d")
+        assert result.start == "202312"
+        assert result.end == "202401"
+
     def test_empty_period_raises(self) -> None:
         with pytest.raises(ValueError, match="period cannot be empty"):
             DateRange.from_period_string("")
