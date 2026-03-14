@@ -6,8 +6,14 @@ from decimal import Decimal
 import typer
 
 from cloud_cost_slusher.adapters import GCPBigQueryCostRepository
-from cloud_cost_slusher.domain import CostReport, DateRange, ServiceCost
-from cloud_cost_slusher.use_cases import GetCostReportUseCase
+from cloud_cost_slusher.domain import (
+    CostReport,
+    DateRange,
+    ProjectCost,
+    ProjectCostReport,
+    ServiceCost,
+)
+from cloud_cost_slusher.use_cases import GetCostReportUseCase, GetProjectCostReportUseCase
 
 app = typer.Typer(help="Cloud Cost Slusher - GCP cost optimization")
 
@@ -64,18 +70,88 @@ def report(
     min_cost: float | None = typer.Option(
         None,
         "--min-cost",
-        help="Hide services below this cost (e.g. 10 for $10)",
+        help="Hide services/projects below this cost (e.g. 10 for $10)",
+    ),
+    by: str = typer.Option(
+        "service",
+        "--by",
+        help="Breakdown by: service or project",
     ),
 ) -> None:
     """Show cost report for the given period."""
+    if by not in ("service", "project"):
+        raise typer.BadParameter(
+            f"--by must be 'service' or 'project', got '{by}'"
+        )
+
     date_range = DateRange.from_period_string(period)
     repository = GCPBigQueryCostRepository(
         project_id=project,
         dataset_id=dataset,
         billing_account_id=billing_account,
     )
-    use_case = GetCostReportUseCase(cost_repository=repository)
-    cost_report = use_case.execute(date_range, project_id=filter_project)
+
+    if by == "project":
+        use_case = GetProjectCostReportUseCase(cost_repository=repository)
+        project_report = use_case.execute(date_range)
+
+        if filter_project:
+            filtered_costs = tuple(
+                pc for pc in project_report.project_costs
+                if pc.project_id == filter_project
+            )
+            project_report = ProjectCostReport(
+                total_cost=sum(
+                    (pc.cost for pc in filtered_costs), Decimal("0")
+                ),
+                project_costs=filtered_costs,
+                period_start=project_report.period_start,
+                period_end=project_report.period_end,
+                currency=project_report.currency,
+            )
+
+        if min_cost is not None:
+            if min_cost < 0:
+                raise typer.BadParameter("--min-cost must be >= 0")
+            project_report = project_report.filter_by_min_cost(
+                Decimal(str(min_cost))
+            )
+
+        if output not in ("text", "json"):
+            raise typer.BadParameter(
+                f"--output must be 'text' or 'json', got '{output}'"
+            )
+
+        project_costs = project_report.project_costs
+        if top is not None:
+            if top < 1:
+                raise typer.BadParameter("--top must be >= 1")
+            project_costs = project_costs[:top]
+
+        if output == "json":
+            typer.echo(_format_project_json(project_report, project_costs))
+        else:
+            typer.echo(
+                f"\nCost Report (by project): {date_range.start} — {date_range.end}"
+            )
+            typer.echo(
+                f"Total: ${project_report.total_cost:,.2f} "
+                f"{project_report.currency}\n"
+            )
+            typer.echo("By project:")
+            for pc in project_costs:
+                pct = (
+                    (pc.cost / project_report.total_cost * 100)
+                    if project_report.total_cost
+                    else 0
+                )
+                typer.echo(f"  {pc.project_id}: ${pc.cost:,.2f} ({pct:.1f}%)")
+        return
+
+    cost_report_use_case = GetCostReportUseCase(cost_repository=repository)
+    cost_report = cost_report_use_case.execute(
+        date_range, project_id=filter_project
+    )
 
     if min_cost is not None:
         if min_cost < 0:
@@ -122,6 +198,29 @@ def _format_json(
         "service_costs": [
             {"service_name": sc.service_name, "cost": float(sc.cost)}
             for sc in costs
+        ],
+    }
+    return json.dumps(data, indent=2)
+
+
+def _format_project_json(
+    report: ProjectCostReport,
+    project_costs: tuple[ProjectCost, ...] | None = None,
+) -> str:
+    """Format project cost report as JSON."""
+    costs = (
+        project_costs
+        if project_costs is not None
+        else report.project_costs
+    )
+    data = {
+        "total_cost": float(report.total_cost),
+        "currency": report.currency,
+        "period_start": report.period_start,
+        "period_end": report.period_end,
+        "project_costs": [
+            {"project_id": pc.project_id, "cost": float(pc.cost)}
+            for pc in costs
         ],
     }
     return json.dumps(data, indent=2)

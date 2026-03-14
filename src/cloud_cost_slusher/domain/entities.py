@@ -80,3 +80,17 @@ class ProjectCostReport:
             raise ValueError("total_cost cannot be negative")
         if not self.period_start or not self.period_end:
             raise ValueError("period_start and period_end are required")
+
+    def filter_by_min_cost(self, min_cost: Decimal) -> "ProjectCostReport":
+        """Return a new report with only projects costing at least min_cost."""
+        if min_cost < 0:
+            raise ValueError("min_cost cannot be negative")
+        filtered = tuple(pc for pc in self.project_costs if pc.cost >= min_cost)
+        new_total = sum((pc.cost for pc in filtered), Decimal("0"))
+        return ProjectCostReport(
+            total_cost=new_total,
+            project_costs=filtered,
+            period_start=self.period_start,
+            period_end=self.period_end,
+            currency=self.currency,
+        )

@@ -144,3 +144,20 @@ class TestProjectCostReport:
                 period_start="",
                 period_end="202401",
             )
+
+    def test_filter_by_min_cost(self) -> None:
+        report = ProjectCostReport(
+            total_cost=Decimal("200"),
+            project_costs=(
+                ProjectCost("proj-a", Decimal("120")),
+                ProjectCost("proj-b", Decimal("50")),
+                ProjectCost("proj-c", Decimal("30")),
+            ),
+            period_start="202401",
+            period_end="202401",
+        )
+        filtered = report.filter_by_min_cost(Decimal("40"))
+        assert len(filtered.project_costs) == 2
+        assert filtered.project_costs[0].project_id == "proj-a"
+        assert filtered.project_costs[1].project_id == "proj-b"
+        assert filtered.total_cost == Decimal("170")
