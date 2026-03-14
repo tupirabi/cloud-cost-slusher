@@ -4,7 +4,13 @@ from decimal import Decimal
 
 import pytest
 
-from cloud_cost_slusher.domain import CostReport, ProjectCost, ProjectCostReport, ServiceCost
+from cloud_cost_slusher.domain import (
+    CostAnomaly,
+    CostReport,
+    ProjectCost,
+    ProjectCostReport,
+    ServiceCost,
+)
 
 
 class TestServiceCost:
@@ -161,3 +167,26 @@ class TestProjectCostReport:
         assert filtered.project_costs[0].project_id == "proj-a"
         assert filtered.project_costs[1].project_id == "proj-b"
         assert filtered.total_cost == Decimal("170")
+
+
+class TestCostAnomaly:
+    def test_valid_creation(self) -> None:
+        anomaly = CostAnomaly(
+            service_name="Compute Engine",
+            current_cost=Decimal("150"),
+            previous_cost=Decimal("100"),
+            delta=Decimal("50"),
+            delta_pct=Decimal("50"),
+        )
+        assert anomaly.service_name == "Compute Engine"
+        assert anomaly.delta == Decimal("50")
+
+    def test_empty_service_name_raises(self) -> None:
+        with pytest.raises(ValueError, match="service_name cannot be empty"):
+            CostAnomaly(
+                service_name="",
+                current_cost=Decimal("100"),
+                previous_cost=Decimal("50"),
+                delta=Decimal("50"),
+                delta_pct=Decimal("100"),
+            )

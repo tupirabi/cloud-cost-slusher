@@ -94,3 +94,18 @@ class ProjectCostReport:
             period_end=self.period_end,
             currency=self.currency,
         )
+
+
+@dataclass(frozen=True)
+class CostAnomaly:
+    """Detected cost spike for a service compared to previous period."""
+
+    service_name: str
+    current_cost: Decimal
+    previous_cost: Decimal
+    delta: Decimal
+    delta_pct: Decimal
+
+    def __post_init__(self) -> None:
+        if not self.service_name:
+            raise ValueError("service_name cannot be empty")
